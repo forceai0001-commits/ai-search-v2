@@ -1,0 +1,610 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V2 強化版｜智慧搜尋升級教學 (Google Sheets × GAS × AI)</title>
+    <style>
+        :root {
+            --primary-blue: #1a73e8;
+            --success-green: #1e8e3e;
+            --warning-yellow: #f9ab00;
+            --danger-red: #d93025;
+            --gray-bg: #f8f9fa;
+            --text-dark: #202124;
+            --text-light: #5f6368;
+            --sidebar-width: 260px;
+        }
+
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: var(--text-dark);
+            background-color: var(--gray-bg);
+            line-height: 1.6;
+            display: flex;
+            min-height: 100vh;
+        }
+
+
+        /* Sidebar */
+        #sidebar {
+            width: var(--sidebar-width);
+            background: #fff;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+
+
+        .sidebar-header {
+            padding: 20px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--primary-blue);
+            border-bottom: 1px solid #eee;
+        }
+
+
+        .nav-links {
+            list-style: none;
+            flex-grow: 1; /* Pushes bottom items down */
+            padding-bottom: 20px;
+        }
+
+
+        .nav-links li a {
+            display: block;
+            padding: 12px 20px;
+            color: var(--text-dark);
+            text-decoration: none;
+            font-size: 0.95rem;
+            border-left: 4px solid transparent;
+            transition: background 0.2s;
+        }
+
+
+        .nav-links li a:hover, .nav-links li a.active {
+            background-color: #e8f0fe;
+            color: var(--primary-blue);
+            border-left-color: var(--primary-blue);
+        }
+
+
+        .sidebar-bottom-fixed {
+            border-top: 1px solid #eee;
+            background: #fafafa;
+        }
+
+
+        .copyright-sidebar {
+            padding: 15px 20px;
+            font-size: 0.75rem;
+            color: #999;
+            text-align: center;
+            background: #fff;
+            border-top: 1px solid #eee;
+        }
+
+
+        /* Main Content */
+        #main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 0;
+            width: 100%;
+        }
+
+
+        /* Mobile Toggle */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            background: #fff;
+            padding: 10px;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            z-index: 1100;
+            cursor: pointer;
+            border: none;
+        }
+
+
+        /* Sections */
+        section {
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+            border-bottom: 1px solid #eee;
+        }
+
+
+        h1 { font-size: 2.2rem; color: var(--text-dark); margin-bottom: 10px; }
+        h2 { font-size: 1.6rem; color: var(--primary-blue); margin-top: 30px; margin-bottom: 20px; border-left: 5px solid var(--primary-blue); padding-left: 15px; }
+        h3 { font-size: 1.2rem; margin-top: 20px; margin-bottom: 10px; color: var(--text-dark); }
+        p { margin-bottom: 15px; color: var(--text-light); }
+
+
+        /* Cover Specifics */
+        #cover {
+            background: #fff;
+            text-align: center;
+            padding-top: 60px;
+            padding-bottom: 60px;
+        }
+        .cover-subtitle { font-size: 1.2rem; color: var(--text-light); margin-bottom: 20px; }
+        .cover-tagline { font-weight: bold; color: var(--primary-blue); margin-bottom: 40px; font-size: 1.1rem; }
+        .cover-footer { margin-top: 40px; font-size: 0.8rem; color: #ccc; }
+
+
+        /* SVG Diagram */
+        .svg-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 20px auto;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 20px;
+            background: #fafafa;
+        }
+        
+        /* Cards */
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .card-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: block;
+            color: var(--text-dark);
+        }
+
+
+        .goal-card {
+            background-color: #e8f0fe;
+            border-left: 4px solid var(--primary-blue);
+            padding: 15px;
+            margin-bottom: 20px;
+            color: var(--primary-blue);
+            font-weight: 500;
+        }
+
+
+        /* Lists & Steps */
+        ul, ol { margin-left: 20px; margin-bottom: 20px; color: var(--text-light); }
+        li { margin-bottom: 8px; }
+
+
+        /* Code & Keys */
+        code {
+            background: #f1f3f4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: Consolas, monospace;
+            color: #d93025;
+            font-size: 0.9em;
+        }
+        .key-warning {
+            background-color: #fce8e6;
+            border: 1px solid #d93025;
+            color: #d93025;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+
+        /* Footer */
+        footer {
+            background: #333;
+            color: #fff;
+            text-align: center;
+            padding: 20px;
+            font-size: 0.8rem;
+        }
+
+
+        /* RWD */
+        @media (max-width: 768px) {
+            #sidebar {
+                transform: translateX(-100%);
+            }
+            #sidebar.active {
+                transform: translateX(0);
+            }
+            #main-content {
+                margin-left: 0;
+            }
+            .menu-toggle {
+                display: block;
+            }
+            section {
+                padding: 20px;
+            }
+            h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+
+    <!-- Mobile Menu Button -->
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+
+
+    <!-- Sidebar -->
+    <nav id="sidebar">
+        <div class="sidebar-header">
+            AI 智慧搜尋 V2
+        </div>
+        <ul class="nav-links">
+            <li><a href="#intro">📘 本教學介紹</a></li>
+            <li><a href="#quickstart">🧭 快速開始</a></li>
+            <li><a href="#sheets-structure">🗂 Sheets 架構與資料表</a></li>
+            <li><a href="#db-search">🔍 既有功能：傳統搜尋 DB</a></li>
+            <li><a href="#ai-quick">🤖 最簡 AI：A2→A3</a></li>
+            <li><a href="#hybrid">⚡ 整合運用：混合模式</a></li>
+            <li><a href="#advanced-suggest">🧠 進階搜尋建議列</a></li>
+        </ul>
+        
+        <!-- Sticky Bottom Items -->
+        <div class="sidebar-bottom-fixed">
+            <ul class="nav-links" style="padding-bottom: 0; margin-bottom: 0;">
+                <li><a href="#api-key" style="color: var(--danger-red);">🔐 AI Key 提醒事項</a></li>
+                <li><a href="#github-pages" style="color: var(--success-green);">🚀 部署到 GitHub Pages</a></li>
+            </ul>
+        </div>
+
+
+        <div class="copyright-sidebar">
+            Force Cheng 2025/12/16
+        </div>
+    </nav>
+
+
+    <!-- Main Content -->
+    <main id="main-content">
+
+
+        <!-- Cover Section -->
+        <section id="cover">
+            <h1>V2 強化版｜智慧搜尋升級教學</h1>
+            <div class="cover-subtitle">Google Sheets × GAS × AI（Gemini API）</div>
+            <div class="cover-tagline">用 AI 把傳統搜尋升級成智慧搜尋：可解釋、可控、可落地</div>
+
+
+            <!-- SVG Diagram -->
+            <div class="svg-container">
+                <svg viewBox="0 0 800 350" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Definitions for arrowheads -->
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                            <polygon points="0 0, 10 3.5, 0 7" fill="#999"/>
+                        </marker>
+                    </defs>
+
+
+                    <!-- Text: Diagram Title -->
+                    <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#333">AI 升級智慧搜尋流程</text>
+
+
+                    <!-- Box 1: Query -->
+                    <rect x="50" y="100" width="120" height="80" rx="5" ry="5" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2"/>
+                    <text x="110" y="145" text-anchor="middle" fill="#1a73e8" font-weight="bold">Query</text>
+
+
+                    <!-- Arrow 1 -->
+                    <line x1="170" y1="140" x2="210" y2="140" stroke="#999" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+
+                    <!-- Box 2: DB Search -->
+                    <rect x="220" y="100" width="140" height="80" rx="5" ry="5" fill="#e6f4ea" stroke="#1e8e3e" stroke-width="2"/>
+                    <text x="290" y="135" text-anchor="middle" fill="#1e8e3e" font-weight="bold">DB Search</text>
+                    <text x="290" y="155" text-anchor="middle" fill="#1e8e3e" font-size="12">(Explainable)</text>
+
+
+                    <!-- Arrow 2 -->
+                    <line x1="360" y1="140" x2="400" y2="140" stroke="#999" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+
+                    <!-- Box 3: Candidates -->
+                    <rect x="410" y="100" width="120" height="80" rx="5" ry="5" fill="#fef7e0" stroke="#f9ab00" stroke-width="2"/>
+                    <text x="470" y="145" text-anchor="middle" fill="#f57f00" font-weight="bold">Candidates</text>
+
+
+                    <!-- Arrow 3 -->
+                    <line x1="530" y1="140" x2="570" y2="140" stroke="#999" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+
+                    <!-- Box 4: AI Rerank -->
+                    <rect x="580" y="100" width="160" height="80" rx="5" ry="5" fill="#fce8e6" stroke="#d93025" stroke-width="2"/>
+                    <text x="660" y="135" text-anchor="middle" fill="#d93025" font-weight="bold">AI Rerank/Explain</text>
+                    <text x="660" y="155" text-anchor="middle" fill="#d93025" font-size="12">Gemini Model</text>
+
+
+                    <!-- Arrow Down -->
+                    <line x1="660" y1="180" x2="660" y2="220" stroke="#999" stroke-width="2" marker-end="url(#arrowhead)"/>
+
+
+                    <!-- Box 5: Results -->
+                    <rect x="560" y="230" width="200" height="60" rx="5" ry="5" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2"/>
+                    <text x="660" y="265" text-anchor="middle" fill="#1a73e8" font-weight="bold">Results + Next Suggestions</text>
+
+
+                    <!-- Annotation -->
+                    <text x="400" y="330" text-anchor="middle" font-size="14" fill="#666" font-style="italic">
+                        DB 提供可信候選，AI 讓呈現更像人並給下一步建議
+                    </text>
+                </svg>
+            </div>
+
+
+            <div class="cover-footer">Force Cheng 2025/12/16</div>
+        </section>
+
+
+        <!-- Intro -->
+        <section id="intro">
+            <h2>📘 本教學介紹</h2>
+            <div class="card">
+                <p>本教學旨在示範如何將傳統的資料庫搜尋（Excel/Sheets 篩選）升級為 AI 驅動的智慧搜尋系統。我們利用 Google Apps Script (GAS) 串接 Gemini API，實現「先找資料、再讓 AI 解釋」的混合模式，確保搜尋結果既準確（Based on DB）又人性化（AI Explained）。</p>
+                <p>核心概念：<b>不讓 AI 瞎掰，而是讓 AI 當「導覽員」。</b></p>
+            </div>
+        </section>
+
+
+        <!-- Quick Start -->
+        <section id="quickstart">
+            <h2>🧭 快速開始</h2>
+            <div class="goal-card">本章目標：取得專案並建立自己的副本</div>
+            <ol>
+                <li>開啟提供的 Google Sheets 連結（V2 專案）。</li>
+                <li>點擊選單 <b>檔案 (File)</b> > <b>建立副本 (Make a copy)</b>。</li>
+                <li>開啟 <b>擴充功能 (Extensions)</b> > <b>Apps Script</b>，確認程式碼已載入。</li>
+                <li>若為首次執行，請點選上方選單 <code>🧠 Force Search Lab</code>，系統會要求授權，請依照 Google 提示完成授權。</li>
+            </ol>
+        </section>
+
+
+        <!-- Sheets Structure -->
+        <section id="sheets-structure">
+            <h2>🗂 Sheets 架構與資料表</h2>
+            <div class="card">
+                <p>本專案包含以下 5 張核心工作表，請勿隨意更名以免程式出錯：</p>
+                <ul>
+                    <li><code>UI_Search</code>：使用者操作介面（主要控制台）。所有搜尋與 AI 建議都在此顯示。</li>
+                    <li><code>DB_Items</code>：模擬的產品/課程資料庫（50 筆），包含 title, tags, content 等欄位。</li>
+                    <li><code>CFG_Stopwords</code>：搜尋引擎的停用詞表（如「我要」、「請幫我」），用於清洗 Query。</li>
+                    <li><code>AI_Quick</code>：最小 AI 測試區（教學用），直接測試 Prompt 與 API 是否正常。</li>
+                    <li><code>HELP_ButtonGuide</code>：說明文件與按鈕指引。</li>
+                </ul>
+            </div>
+        </section>
+
+
+        <!-- DB Search -->
+        <section id="db-search">
+            <h2>🔍 既有功能：傳統搜尋 DB</h2>
+            <div class="goal-card">本章目標：理解不靠 AI 的基礎關鍵字搜尋邏輯</div>
+            
+            <div class="card">
+                <span class="card-title">操作位置：UI_Search</span>
+                <ul>
+                    <li><b>輸入查詢 (B2)：</b>在此輸入關鍵字（例如：「奶茶」、「Python」）。</li>
+                    <li><b>模式選擇 (B3)：</b>選擇「DB 傳統模式 (僅關鍵字)」。</li>
+                    <li><b>參數設定 (B4-B6)：</b>可調整顯示筆數 (Top N) 與類型篩選 (Type Filter)。</li>
+                </ul>
+                <p><b>運作原理：</b><br>
+                系統會將使用者的 Query 斷詞，並與 <code>DB_Items</code> 中的 Title/Tags/Content 進行比對。計算 `coverage` (命中率) 與 `score` (分數)。<br>
+                <b>特色：</b> 完全可解釋（Explainable），為什麼搜到這筆？因為關鍵字有對中。若查無結果，會顯示黃色提示列，並觸發底部的「進階搜尋建議列」。</p>
+            </div>
+        </section>
+
+
+        <!-- AI Quick -->
+        <section id="ai-quick">
+            <h2>🤖 最簡 AI：A2→A3</h2>
+            <div class="goal-card">本章目標：測試 API Key 是否生效，體驗最純粹的 Prompt Engineering</div>
+            
+            <div class="card">
+                <span class="card-title">操作位置：AI_Quick 工作表</span>
+                <p>這是為了除錯與教學設計的最小單元。</p>
+                <ol>
+                    <li>在 <b>A2 儲存格</b> 輸入任何問題（例如：「gemini 3 介紹」）。</li>
+                    <li>點選上方選單 <code>🧠 Force Search Lab</code> > <code>🤖 AI_Quick：執行 A2 → A3</code>。</li>
+                    <li>結果會直接輸出在 <b>A3 儲存格</b>。</li>
+                </ol>
+                <p style="color: var(--danger-red); font-size: 0.9em;">
+                    注意：若出現錯誤，通常是因為 API Key 未設定（見後方章節）或權限不足。
+                </p>
+            </div>
+        </section>
+
+
+        <!-- Hybrid Mode -->
+        <section id="hybrid">
+            <h2>⚡ 整合運用：混合模式 DB→AI</h2>
+            <div class="goal-card">本章目標：結合 DB 的精準與 AI 的表達能力</div>
+            
+            <div class="card">
+                <span class="card-title">流程解析</span>
+                <p>這是本系統的核心價值，操作於 <code>UI_Search</code>，模式選擇「混合模式」。</p>
+                <ol>
+                    <li><b>Step 1 DB Search：</b>先用關鍵字從資料庫撈出「候選名單 (Candidates)」。這確保了資料來源是我們自己的 DB，而不是 AI 憑空捏造。</li>
+                    <li><b>Step 2 AI Rerank：</b>將 Query + 候選名單打包給 Gemini。</li>
+                    <li><b>Step 3 Output：</b>AI 會產生以下欄位：
+                        <ul>
+                            <li><code>Why</code>：為什麼推薦這筆？（AI 解釋）</li>
+                            <li><code>Snippet</code>：生成一段摘要。</li>
+                            <li><code>Action</code>：建議使用者下一步做什麼。</li>
+                        </ul>
+                    </li>
+                </ol>
+                <p><b>優勢：</b>即便使用者的問題很模糊，AI 也能根據 DB 內容給出像人類店員般的推薦。</p>
+            </div>
+        </section>
+
+
+        <!-- Advanced Suggest -->
+        <section id="advanced-suggest">
+            <h2>🧠 進階搜尋建議列</h2>
+            <div class="goal-card">本章目標：無論是否有結果，都引導使用者繼續互動</div>
+            <div class="card">
+                <p>位於搜尋結果的最下方（Result Table 底部）。</p>
+                <p>系統會根據當次的 Query 與搜尋狀況，自動生成 3 個「你可能還想問」或「進階篩選」的建議按鈕（雖然目前是純文字顯示，但邏輯已備妥）。</p>
+                <p>例如搜尋「奶茶」但沒結果，建議列可能會出現：「是否要查詢『紅茶』？」或「看看我們的『熱銷飲料』清單」。</p>
+            </div>
+        </section>
+
+
+        <!-- API Key -->
+        <section id="api-key">
+            <h2 style="color: var(--danger-red); border-left-color: var(--danger-red);">🔐 AI Key 提醒事項</h2>
+            <div class="goal-card" style="background-color: #fce8e6; color: #d93025; border-left-color: #d93025;">
+                本章節涉及資安，請務必遵守！
+            </div>
+
+
+            <div class="key-warning">
+                <h3>❌ 錯誤示範</h3>
+                <p>絕對不可以將 API Key 直接寫在 <code>code.gs</code> 或 <code>ai.gs</code> 程式碼中！<br>
+                也絕對不要將含有 Key 的程式碼上傳到 GitHub 公開 Repository。</p>
+            </div>
+
+
+            <div class="card">
+                <h3>✅ 正確做法：Script Properties</h3>
+                <ol>
+                    <li>前往 <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a> 申請 API Key。</li>
+                    <li>回到 Apps Script 編輯器介面。</li>
+                    <li>點擊左側「專案設定 (Project Settings)」(齒輪圖示)。</li>
+                    <li>滑到最下方找到 <b>Script Properties (指令碼屬性)</b>。</li>
+                    <li>點擊「新增指令碼屬性」：
+                        <ul>
+                            <li><b>屬性 (Key)：</b> <code>GEMINI_API_KEY</code> <span style="font-size:0.8em; color:#666;">(程式碼指定讀取此變數)</span></li>
+                            <li><b>值 (Value)：</b> 貼上你的 <code>AIzaSy...</code> 開頭的 Key。</li>
+                        </ul>
+                    </li>
+                    <li>點擊「儲存」。</li>
+                </ol>
+                <p>在教學文字中我們可能稱之為 <code>gemini_api_key</code> 作為概念，但在本實作系統中，請務必使用 <code>GEMINI_API_KEY</code>。</p>
+            </div>
+
+
+            <div class="card">
+                <h3>常見錯誤 Checklist</h3>
+                <ul>
+                    <li><input type="checkbox" disabled> 第一次執行是否有點選「審查權限」並「允許」？</li>
+                    <li><input type="checkbox" disabled> 出現 401/403 錯誤？檢查 Key 是否複製完整，或 GCP 帳單帳戶問題。</li>
+                    <li><input type="checkbox" disabled> Model not found？檢查程式碼中的模型版本是否過舊（目前使用 <code>gemini-2.5-flash</code>）。</li>
+                </ul>
+            </div>
+        </section>
+
+
+        <!-- Github Pages -->
+        <section id="github-pages">
+            <h2 style="color: var(--success-green); border-left-color: var(--success-green);">🚀 部署到 GitHub Pages</h2>
+            <div class="goal-card" style="background-color: #e6f4ea; color: var(--success-green); border-left-color: var(--success-green);">
+                免費架設此教學網站的步驟
+            </div>
+
+
+            <div class="card">
+                <ol>
+                    <li><b>建立 GitHub 帳號：</b>若無帳號請先註冊。</li>
+                    <li><b>新建 Repository：</b>
+                        <ul>
+                            <li>點擊右上角「+」 > 「New repository」。</li>
+                            <li>Repository name 填寫英文（如 <code>search-tutorial</code>）。</li>
+                            <li>選擇 <b>Public</b> (公開)。</li>
+                            <li>勾選 "Add a README file" (建議)。</li>
+                            <li>點擊 "Create repository"。</li>
+                        </ul>
+                    </li>
+                    <li><b>上傳檔案：</b>
+                        <ul>
+                            <li>點擊 "Add file" > "Upload files"。</li>
+                            <li>將本 HTML 檔案拖拉進去。</li>
+                            <li><b>重要：</b>將檔名修改為 <code>index.html</code> (全小寫)。</li>
+                            <li>點擊 "Commit changes"。</li>
+                        </ul>
+                    </li>
+                    <li><b>開啟 Pages 功能：</b>
+                        <ul>
+                            <li>進入 Repo 的 <b>Settings</b> 分頁。</li>
+                            <li>左側選單點選 <b>Pages</b>。</li>
+                            <li>在 "Build and deployment" 下的 <b>Branch</b>，選擇 <code>main</code> (或 master)，資料夾選 <code>/ (root)</code>。</li>
+                            <li>點擊 <b>Save</b>。</li>
+                        </ul>
+                    </li>
+                    <li><b>取得網址：</b>
+                        <ul>
+                            <li>等待約 1-3 分鐘，重新整理 Pages 頁面。</li>
+                            <li>上方會出現 "Your site is live at..." 的連結。</li>
+                        </ul>
+                    </li>
+                </ol>
+            </div>
+            
+            <div class="card">
+                <h3>常見問題</h3>
+                <ul>
+                    <li><b>404 Error：</b>通常是因為檔名不是 <code>index.html</code>，或路徑設錯。</li>
+                    <li><b>更新後沒變：</b>瀏覽器快取問題，請用無痕視窗開啟，或等幾分鐘。</li>
+                </ul>
+            </div>
+        </section>
+
+
+        <!-- Footer -->
+        <footer>
+            Force Cheng 2025/12/16
+        </footer>
+    </main>
+
+
+    <script>
+        // Sidebar Toggle for Mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+
+        // Close sidebar when clicking a link on mobile
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 768) {
+                    document.getElementById('sidebar').classList.remove('active');
+                }
+            });
+        });
+
+
+        // Smooth Scroll is handled by CSS (html { scroll-behavior: smooth; }) 
+        // Note: For older browsers, JS scroll implementation would be added here.
+        document.documentElement.style.scrollBehavior = 'smooth';
+    </script>
+</body>
+</html>
